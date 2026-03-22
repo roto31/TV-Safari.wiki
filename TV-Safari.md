@@ -10,7 +10,7 @@ This document describes how to use **TV Safari** on Apple TV and how **Siri Remo
 
 TV Safari combines:
 
-- **Browser** — URL entry, bookmarks, Archive.org shortcuts, live-stream discovery, and **HLS (`.m3u8`) playback** in a full-screen player. **tvOS does not ship an in-app web engine**; the main canvas shows status text, not rendered web pages (see [Browser limitations](#5-browser-mode)).
+- **Browser** — URL entry, bookmarks, Archive.org shortcuts, live-stream discovery, and **HLS (`.m3u8`) playback** in a full-screen player. **tvOS does not ship an in-app web engine**; the main canvas shows a **SwiftUI status screen** (symbol + typography), not rendered web pages (see [Browser limitations](#5-browser-mode)).
 - **File Manager** — Browse the file system, open many file types, favorites, search, trash, compression, and more (requires the environment described in the project README).
 
 ---
@@ -92,15 +92,14 @@ flowchart LR
 
 ### 5.1 What you see
 
-- **Top bar** — Back, forward, reload/stop, **URL / title** button, **Archive.org**, **Live Streams**, **bookmark current**, **bookmarks list**.
-- **Main area** — A **placeholder label** (not a web view): tvOS has no `WKWebView`. Text explains using the toolbar for URLs, Archive.org, live streams, and HLS playback.
-- **Loading strip** — Shown while the model reports loading.
-- **Error banner** — Can appear for errors; auto-hides after a few seconds.
+- **Top chrome** — Frosted **material** bar: **Back**, **Forward**, and **Reload/Stop** grouped on the **left**; **center** **address** control with a **caption** (e.g. Encrypted, Loading, Not encrypted) and a **large primary line** (page title, host, or prompt); **Archive.org**, **Live Streams**, **Bookmark**, and **list** on the **right** (grouped). While loading, a **linear progress** line appears under the chrome.
+- **Main area** — **SwiftUI** status canvas (large **SF Symbol** and text), not a web view: tvOS has no `WKWebView`.
+- **Error banner** — Appears below the chrome when something fails; you can **dismiss** it; it also **auto-hides** after several seconds.
 
 ### 5.2 Remote navigation
 
-- Swipe to move focus across toolbar buttons and the URL bar.
-- **Select** on the URL area opens **URL input** (sheet).
+- Swipe to move focus across toolbar buttons and the address control.
+- **Select** on the address area opens the **Address** sheet (**URLInputView**): large URL field, **Cancel** / **Go**, and quick links on **material** tiles.
 - **Select** on Archive / Live / Bookmarks opens the corresponding sheet or flow.
 - **Menu** (`onExitCommand`): if `WebViewModel` reports it can go back, **go back**; otherwise **closes** the browser and returns to the main menu. *(Note: back/forward in `WebViewModel` may be no-ops depending on build; if so, **Menu** always exits the browser.)*
 
@@ -112,8 +111,8 @@ flowchart LR
 ```mermaid
 flowchart TD
     subgraph UI[BrowserView]
-        TB[Toolbar buttons]
-        WVR[WebViewRepresentable placeholder UILabel]
+        TB[Toolbar + address chrome]
+        WVR[WebViewRepresentable status canvas]
         VM[WebViewModel]
     end
     TB -->|URL button| URLSheet[URLInputView sheet]
@@ -140,7 +139,7 @@ sequenceDiagram
     U->>V: Enter URL / search, confirm
     V->>M: load(urlString)
     M->>M: resolve URL, history, loading flags
-    M->>P: SwiftUI updates placeholder text
+    M->>P: SwiftUI updates status UI
     alt HLS stream URL
         M->>V: detectedStreamURL / stream path
         V->>S: fullScreenCover stream player
@@ -239,7 +238,7 @@ flowchart TD
 | Area | Primary Swift sources |
 |------|------------------------|
 | Entry | `TVSafariApp.swift`, `MainMenuView.swift` |
-| Browser | `BrowserView.swift`, `WebViewModel.swift`, `WebViewRepresentable.swift`, `URLInputView.swift`, `BookmarksView.swift`, `ArchiveOrgView.swift`, `LiveStreamView.swift`, `StreamingPlayerView.swift` |
+| Browser | `BrowserView.swift`, `WebViewModel.swift`, `WebViewRepresentable.swift` (shared `BrowserLayout`), `URLInputView.swift`, `BookmarksView.swift`, `ArchiveOrgView.swift`, `LiveStreamView.swift`, `StreamingPlayerView.swift` |
 | File Manager | `ContentView.swift` |
 | Remote commands | `.onExitCommand`, `.onPlayPauseCommand` on the views above |
 
